@@ -1,0 +1,55 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Capacitor o'rnatish
+        run: |
+          npm init -y
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7
+
+      - name: Web fayllarni tayyorlash (kutubxonalar ilova ichiga)
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o www/three.min.js
+          curl -fsSL https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.2/build/mp4-muxer.js -o www/mp4-muxer.js
+          sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#; s#https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.2/build/mp4-muxer.js#mp4-muxer.js#' www/index.html
+          grep -n "three.min.js\|mp4-muxer.js" www/index.html | cut -c1-120
+
+      - name: Android loyihasini yaratish
+        run: |
+          npx cap init "Video Studio" com.videostudio.app --web-dir=www
+          npx cap add android
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application#' $M
+          npx cap sync android
+
+      - name: APK yig'ish
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: APK ni yuklash
+        uses: actions/upload-artifact@v4
+        with:
+          name: VideoStudio-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
