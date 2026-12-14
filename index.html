@@ -1,7 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Video Studio</title>
-<meta name="claude:search" content="Personajlar uchun 29 ta tayyor ovoz: qiz, bola, buvi, bobo, ota, ona, kichkina qiz, kichkina bola, chaqaloq, dev, ayiq. 3D video studio, Roblox Studio uslubidagi ilova. Modellar, personajlar, tayyor muhitlar (ko'cha, maktab, kasalxona), animatsiya kadrlari, kamera, subtitr, musiqa va o'tish effektlari bilan hikoya yaratib, MP4 video qilib yuklab olish. Grafika sozlamalari, o'z modelini yasash, rasm yuklash. O'z ovozini yozish yoki audio yuklash mumkin, personaj og'zi ovozga mos qimirlaydi. Portlash, tutun, yurakcha, konfetti, olov; mashina haydash; strelkalar bilan surish va kattalashtirish; yurish yo'lini chizish. Yuradigan hayvonlar (it, mushuk, ot, qush), choyxona, masjid hovlisi, hovli, stadion, qishloq. Personajlar boshi ustida gap, o'ylash va baqirish pufakchalari. Juda ko'p realistik tovushlar: yurish (etik, qum, qor, tuyoq, panja), gapirish ovozlari, mushuk, it, maxluqlar, tabiat, transport, uy; har birini sozlash va o'z tovushini saqlash. Sun'iy intellektsiz.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&family=Inter:wght@400;600;700&family=Lilita+One&family=Montserrat:wght@900&display=swap">
 <style>
@@ -876,7 +874,29 @@ async function startRealtime(){if(recording)return;if(!window.MediaRecorder){ret
  recorder.onstop=()=>{const ext=ty.includes('mp4')?'mp4':'webm',b=new Blob(chunks,{type:ty.split(';')[0]});vids.push({name:'video'+(vids.length+1)+'.'+ext,blob:b});recording=false;recorder=null;rc=null;RW=0;tab='yozish';render();msg(ext=='webm'?'Brauzer MP4 bermadi: WebM saqlandi (Chrome’da MP4 chiqadi).':'Video tayyor ✔')};
  allMode=P.scenes.length>1;loadScene(0);recording=true;pv=false;recorder.start();playing=true;uiRec(1);uiPlay(1)}
 function stopRec(){if(recorder&&recorder.state!='inactive')recorder.stop();playing=false;allMode=false;audioStop();uiRec(0);uiPlay(0)}
-async function dl(name,blob){let d=null;try{d=await claude.use('downloads')}catch(e){}if(!d){msg('Yuklab olish bu yerda mavjud emas.');return}try{await d.save({filename:name,data:blob});msg('Saqlandi: '+name)}catch(e){msg(e&&e.code=='declined'?'Bekor qilindi.':'Xato: '+((e&&e.message)||e))}}
+async function dl(name,blob){
+  const C=window.Capacitor;
+  if(C&&C.isNativePlatform&&C.isNativePlatform()){
+    try{
+      const FS=C.Plugins.Filesystem,SH=C.Plugins.Share;
+      const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
+      const safe=String(name).replace(/[^\w.\-]+/g,'_');
+      const w=await FS.writeFile({path:safe,data:b64,directory:'CACHE'});
+      msg('Tayyor: '+safe);
+      await SH.share({title:safe,url:w.uri,dialogTitle:'Saqlash / ulashish'});
+    }catch(e){
+      const m=String((e&&e.message)||e);
+      if(/cancel/i.test(m))return msg('Bekor qilindi.');
+      msg('Xato: '+m);
+    }
+    return;
+  }
+  try{
+    const u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),30000);msg('Saqlandi: '+name);
+  }catch(e){msg('Xato: '+((e&&e.message)||e))}
+}
 /* ===== PLAY ===== */
 $('#play').onclick=()=>{if(recording)return;if(playing){playing=false;allMode=false;audioStop();uiPlay(0);return}if(T>=cs().dur-.02)setT(0);pv=false;playing=true;uiPlay(1);ensureDec().then(()=>{if(playing)audioPlay(sceneStart(sc)+T)})};
 $('#time').oninput=e=>{pv=true;if(playing){playing=false;audioStop();uiPlay(0)}setT(+e.target.value)};
