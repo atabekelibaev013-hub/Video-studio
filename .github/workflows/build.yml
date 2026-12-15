@@ -34,6 +34,33 @@ jobs:
           sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#; s#https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.2/build/mp4-muxer.js#mp4-muxer.js#' www/index.html
           grep -n "three.min.js\|mp4-muxer.js" www/index.html | cut -c1-120
 
+      - name: Shriftlarni ilova ichiga joylash
+        run: |
+          python3 - <<'PY'
+          import re, os, urllib.request
+          html = open('www/index.html', encoding='utf-8').read()
+          m = re.search(r'<link rel="stylesheet" href="(https://fonts\.googleapis\.com/css2[^"]+)">', html)
+          if m:
+              try:
+                  ua = 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'
+                  req = urllib.request.Request(m.group(1).replace('&amp;', '&'), headers={'User-Agent': ua})
+                  css = urllib.request.urlopen(req, timeout=30).read().decode()
+                  os.makedirs('www/fonts', exist_ok=True)
+                  cnt = [0]
+                  def get(mm):
+                      cnt[0] += 1
+                      fn = 'fonts/f%d.woff2' % cnt[0]
+                      open('www/' + fn, 'wb').write(urllib.request.urlopen(mm.group(1), timeout=30).read())
+                      return 'url(' + fn + ')'
+                  css = re.sub(r'url\((https://[^)]+)\)', get, css)
+                  open('www/fonts.css', 'w', encoding='utf-8').write(css)
+                  html = html.replace(m.group(0), '<link rel="stylesheet" href="fonts.css">')
+                  open('www/index.html', 'w', encoding='utf-8').write(html)
+                  print('Shriftlar joylandi:', cnt[0])
+              except Exception as e:
+                  print('Shrift yuklanmadi, onlayn qoladi:', e)
+          PY
+
       - name: Android loyihasini yaratish
         run: |
           npx cap init "Video Studio" com.videostudio.app --web-dir=www
