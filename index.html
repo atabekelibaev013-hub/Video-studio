@@ -305,6 +305,10 @@ void main(){vec2 uv=vUv;float c=trC;vec3 col;
  if(pix>1.){vec2 g0=res/pix;uv=(floor(uv*g0)+.5)/g0;}
  if(trT==5.&&c>0.){vec2 g=vec2(res.x,res.y)/mix(1.,60.,c);uv=(floor(uv*g)+.5)/g;}
  if(trT==6.&&c>0.){float sl=floor(uv.y*16.);uv.x+=(h(vec2(sl,floor(time*24.)))-.5)*.16*c;}
+ if(trT==12.&&c>0.){vec2 p=uv-.5;float a=c*6.*(1.-length(p));p=mat2(cos(a),-sin(a),sin(a),cos(a))*p;uv=p+.5;}
+ if(trT==13.&&c>0.){uv.x+=sin(uv.y*18.+time*9.)*c*.06;uv.y+=cos(uv.x*14.+time*7.)*c*.03;}
+ if(trT==20.&&c>0.){vec2 p=uv-.5;float a=c*3.1416;p=mat2(cos(a),-sin(a),sin(a),cos(a))*p*(1.-c*.55);uv=p+.5;}
+ if(trT==21.&&c>0.){float bk=h(vec2(floor(vUv.y*14.),floor(time*18.)));if(bk<c)uv.x+=(h(vec2(bk,3.))-.5)*.25*c;}
  if(trT==7.&&c>0.){vec3 a=vec3(0.);for(int i=0;i<7;i++){a+=texture2D(tS,.5+(uv-.5)*(1.-c*.07*float(i))).rgb;}col=a/7.;}else col=texture2D(tS,uv).rgb;
  if(ca>0.){col.r=texture2D(tS,uv+vec2(ca,0.)).r;col.b=texture2D(tS,uv-vec2(ca,0.)).b;}
  if(trT==6.&&c>0.){col.r=texture2D(tS,uv+vec2(.02*c,0.)).r;col.b=texture2D(tS,uv-vec2(.02*c,0.)).b;}
@@ -319,6 +323,20 @@ void main(){vec2 uv=vUv;float c=trC;vec3 col;
   else if(trT==3.){float y=trIn>.5?vUv.y:1.-vUv.y;col=mix(col,trCol,1.-smoothstep(c-.015,c+.015,y));}
   else if(trT==4.){float r=(1.-c)*1.3;float d=length((vUv-.5)*vec2(aspect,1.));col=mix(col,trCol,smoothstep(r-.01,r+.01,d));}
   else if(trT==5.||trT==6.||trT==7.)col=mix(col,trCol,smoothstep(.7,1.,c));
+  else if(trT>8.5){float m=0.;vec2 p=(vUv-.5)*vec2(aspect,1.);
+   if(trT<9.5){float d=(vUv.x+vUv.y)*.5;d=trIn>.5?1.-d:d;m=1.-smoothstep(c-.015,c+.015,d);}
+   else if(trT<10.5){m=1.-smoothstep(c-.02,c+.02,fract(vUv.x*8.));}
+   else if(trT<11.5){m=smoothstep(1.-c-.015,1.-c+.015,abs(vUv.x-.5)*2.);}
+   else if(trT<13.5){m=smoothstep(.7,1.,c);}
+   else if(trT<14.5){float d=abs(p.x)+abs(p.y);float r=(1.-c)*1.6;m=smoothstep(r-.01,r+.01,d);}
+   else if(trT<15.5){vec2 g=floor(vUv*vec2(8.*aspect,8.));m=step(h(g),c);}
+   else if(trT<16.5){vec2 g=floor(vUv*vec2(40.*aspect,40.));m=step(h(g),c);}
+   else if(trT<17.5){float a=atan(vUv.y-.5,vUv.x-.5)/6.2832+.5;a=trIn>.5?1.-a:a;m=1.-smoothstep(c-.01,c+.01,a);}
+   else if(trT<18.5){m=smoothstep(1.-c-.01,1.-c+.01,abs(vUv.y-.5)*2.);}
+   else if(trT<19.5){m=1.-smoothstep(c-.02,c+.02,fract(vUv.y*6.));}
+   else if(trT<20.5){m=smoothstep(.7,1.,c);}
+   else{m=smoothstep(.8,1.,c);}
+   col=mix(col,trCol,m);}
  }
  gl_FragColor=vec4(clamp(col,0.,1.),1.);}`});
 let rtS,rtA,rtB,RW=0,RH=0;
@@ -881,7 +899,9 @@ function schedMusic(c,d,t0,g0,g1){const M=P.music,st=STY[M.style];if(!st)return;
   const dr=st.dr;if(dr>=2&&p%2==0)tone(c,d,t,{f:140,f2:45,d:.18,v:.5});if(dr==1&&(p==0||p==5))tone(c,d,t,{f:130,f2:45,d:.2,v:.4});
   if((dr>=2&&(p==2||p==6))||(dr==3&&p==4))noise(c,d,t,{d:.12,fr:1500,v:.22});if(dr==4&&[0,3,5,6].includes(p))tone(c,d,t,{f:p==0?110:260,f2:p==0?60:180,d:.12,v:.35});if(p%2)noise(c,d,t,{d:.04,fr:8000,v:.07})}}
 function schedSfx(c,d,t0,g0,g1){P.scenes.forEach((s,i)=>{const o=sceneStart(i);(s.sfx||[]).forEach(e=>{const g=o+e.t;if(g>=g0&&g<g1&&SFX[e.type])SFX[e.type](c,d,t0+(g-g0),e)})})}
-function audioPlay(g){if(!(P.music.style!='yoq'||P.scenes.some(s=>(s.sfx||[]).length)||(P.tracks||[]).length))return;const c=actx();c.resume();audioStop();const bus=c.createGain();bus.gain.value=1;const mg=c.createGain();mg.gain.value=P.music.vol;mg.connect(bus);bus.connect(AU.master);AU.bus=bus;const base=c.currentTime+.1;let nx=g;const tick=()=>{const now=g+(c.currentTime-base),to=now+2.5;if(nx<to){schedMusic(c,mg,base+(nx-g),nx,to);schedSfx(c,bus,base+(nx-g),nx,to);nx=to}};tick();schedTracks(c,bus,base,g,1e9);AU.timer=setInterval(tick,400)}
+const MX=()=>P.mix||(P.mix={master:1,music:1,sfx:1,voice:1,file:1});
+function mixLive(){const X=MX();try{if(AU.bus)AU.bus.gain.value=X.master;if(AU.mg)AU.mg.gain.value=P.music.vol*X.music;if(AU.sg)AU.sg.gain.value=X.sfx;(AU.tg||[]).forEach(([g,t])=>g.gain.value=(t.vol==null?1:t.vol)*(t.voice?X.voice:X.file))}catch(e){}}
+function audioPlay(g){if(!(P.music.style!='yoq'||P.scenes.some(s=>(s.sfx||[]).length)||(P.tracks||[]).length))return;const c=actx();c.resume();audioStop();const bus=c.createGain();bus.gain.value=MX().master;const mg=c.createGain();mg.gain.value=P.music.vol*MX().music;mg.connect(bus);const sg=c.createGain();sg.gain.value=MX().sfx;sg.connect(bus);bus.connect(AU.master);AU.bus=bus;AU.mg=mg;AU.sg=sg;AU.tg=[];const base=c.currentTime+.1;let nx=g;const tick=()=>{const now=g+(c.currentTime-base),to=now+2.5;if(nx<to){schedMusic(c,mg,base+(nx-g),nx,to);schedSfx(c,sg,base+(nx-g),nx,to);nx=to}};tick();schedTracks(c,bus,base,g,1e9);AU.timer=setInterval(tick,400)}
 function audioStop(){clearInterval(AU.timer);if(AU.bus){try{AU.bus.gain.setValueAtTime(0,AU.ctx.currentTime);setTimeout(b=>b.disconnect(),100,AU.bus)}catch(e){}AU.bus=null}}
 /* ===== VIDEO YOZISH ===== */
 let rc=null,rcx=null;
@@ -979,7 +999,7 @@ PL.matn=B=>{B.append(hint('Subtitr videoda pastda katta yozuv bo‘lib chiqadi. 
 PL.ssen=B=>{B.append(hint('Hikoyangizni yozing: har bir qator — bitta jumla. “Subtitrga” shu sahnaga ketma-ket qo‘yadi. “Har qator yangi sahna” esa har jumlaga alohida sahna va kamera ko‘rinishi yaratadi.'));const t=document.createElement('textarea');t.id='ssn';t.placeholder='Salom, men Husan.\nBugun mahallada to‘y bor!\n…';B.append(t);const a=el('div','row');
  a.append(btn('Subtitrga',()=>{const L=$('#ssn').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length)return msg('Hikoya yozing.');snap();const s=cs();s.subs=[];let tt=0;L.forEach(l=>{const d=Math.max(1.4,l.length*.075);s.subs.push({t0:+tt.toFixed(2),t1:+(tt+d).toFixed(2),text:l,st:0,pos:2,size:1,f:0});tt+=d});s.dur=clamp(Math.ceil(tt+.5),2,60);$('#time').max=s.dur;save();msg(L.length+' ta subtitr qo‘yildi.');render()},'p'),btn('Har qator = yangi sahna',()=>{const L=$('#ssn').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length)return msg('Hikoya yozing.');snap();store();const base=JSON.parse(JSON.stringify(cs()));const sh=[[4.5,.2],[10,.4],[20,.5],[7,.3]];L.forEach((l,i)=>{const c=JSON.parse(JSON.stringify(base));c.name='Sahna '+(P.scenes.length+1);c.dur=clamp(Math.ceil(Math.max(1.6,l.length*.075)+.6),2,20);c.subs=[{t0:0,t1:c.dur,text:l,st:0,pos:2,size:1,f:0}];c.sfx=[];const q=sh[i%4];c.camKeys=[{t:0,yaw:i%2?-.6:.7,pit:q[1],dist:q[0],tg:[0,1.4,0],fov:55,cut:true}];P.scenes.push(c)});loadScene(P.scenes.length-L.length);save();msg(L.length+' ta sahna yaratildi.')}));B.append(a)};
 const base0=()=>0;
-const TRN=[[0,'Kesish'],[1,'So‘nish'],[2,'Surish ↔'],[3,'Surish ↕'],[4,'Doira'],[5,'Mozaika'],[6,'Glitch'],[7,'Zoom'],[8,'Chaqnash']];
+const TRN=[[0,'Kesish'],[1,'So‘nish'],[2,'Surish ↔'],[3,'Surish ↕'],[4,'Doira'],[5,'Mozaika'],[6,'Glitch'],[7,'Zoom'],[8,'Chaqnash'],[9,'Diagonal'],[10,'Jalyuzi ↕'],[11,'Parda'],[12,'Aylanma'],[13,'To‘lqin'],[14,'Romb'],[15,'Shaxmat'],[16,'Pixel erish'],[17,'Soat'],[18,'Ko‘z qisish'],[19,'Jalyuzi ↔'],[20,'Zoom + burilish'],[21,'Glitch bloklar']];
 PL.otish=B=>{const s=cs();B.append(hint('Sahna boshlanishida (kirish) va oxirida (chiqish) effekt. Ko‘rish uchun vaqt slayderini suring yoki ijro eting.'));[['trIn','Kirish'],['trOut','Chiqish']].forEach(([k,l])=>{B.append(el('h4','',l));B.append(chips(TRN,s[k].type,v=>{s[k].type=v;save();render()}),sl('Davomiylik',s[k].dur,.2,3,.1,v=>{s[k].dur=v;save()},v=>(+v).toFixed(1)+'s'),colRow('Rang',s[k].col||0,v=>{s[k].col=v;save()}))})};
 PL.musiqa=B=>{const M=P.music;B.append(hint('Musiqa sintezator bilan hosil qilinadi va videoga yoziladi. Effektlarni vaqt chizig‘iga qo‘ying.'));B.append(chips([['yoq','Yo‘q'],...Object.keys(STY).map(k=>[k,STY[k].n])],M.style,v=>{M.style=v;save();render()}),sl('Balandlik',M.vol,0,1,.05,v=>{M.vol=v;save()}),sl('Tezlik',M.tempo,.6,1.6,.05,v=>{M.tempo=v;save()}));
  B.append(btn('▶ Eshitib ko‘rish (5s)',()=>{const c=actx();c.resume();const b=c.createGain();b.connect(AU.master);const mg=c.createGain();mg.gain.value=M.vol;mg.connect(b);schedMusic(c,mg,c.currentTime+.1,0,5);setTimeout(()=>b.disconnect(),5500)}));
@@ -1345,7 +1365,7 @@ PL.rasm=B=>{B.append(hint('Telefoningizdagi rasmni sahnaga qo‘ying: reklama, e
 /* ===== AUDIO FAYLLAR ===== */
 AU.dec={};
 async function ensureDec(){const tr=P.tracks||[];if(!tr.length)return;const c=actx();for(const t of tr){if(AU.dec[t.id]||!BLOBS[t.id])continue;try{AU.dec[t.id]=await c.decodeAudioData(await BLOBS[t.id].blob.arrayBuffer())}catch(e){msg('Audio o‘qilmadi: '+t.name)}}}
-function schedTracks(c,d,t0,g0,g1){(P.tracks||[]).forEach(t=>{const b=AU.dec[t.id];if(!b)return;const st=t.start||0;if(st+b.duration<=g0||st>=g1)return;const s=c.createBufferSource();s.buffer=b;const g=c.createGain();g.gain.value=t.vol==null?1:t.vol;s.connect(g);g.connect(d);s.start(t0+Math.max(0,st-g0),Math.max(0,g0-st))})}
+function schedTracks(c,d,t0,g0,g1){(P.tracks||[]).forEach(t=>{const b=AU.dec[t.id];if(!b)return;const st=t.start||0;if(st+b.duration<=g0||st>=g1)return;const s=c.createBufferSource();s.buffer=b;const g=c.createGain();g.gain.value=(t.vol==null?1:t.vol)*(t.voice?MX().voice:MX().file);if(AU.tg)AU.tg.push([g,t]);s.connect(g);g.connect(d);s.start(t0+Math.max(0,st-g0),Math.max(0,g0-st))})}
 {const _m=PL.musiqa;PL.musiqa=B=>{_m(B);B.append(el('h4','','Ovoz fayllari (o‘z musiqangiz / ovozingiz)'));B.append(btn('⬆ Audio yuklash (mp3, wav, m4a)',()=>pickFiles('audio/*',async f=>{const id=await addBlob(f);P.tracks.push({id,name:cleanName(f.name),start:+(sceneStart(sc)+T).toFixed(1),vol:1});save();render()}),'p'));
  P.tracks.forEach((t,i)=>{B.append(el('div','','🎵 '+t.name),sl('Boshlanish',t.start,0,Math.max(10,totalDur()),.1,v=>{t.start=v;save()},v=>(+v).toFixed(1)+'s'),sl('Balandlik',t.vol,0,2,.05,v=>{t.vol=v;save()}));const r=el('div','row');r.append(btn('Shu vaqtga qo‘y',()=>{t.start=+(sceneStart(sc)+T).toFixed(1);save();render()},'sm'),btn('🗑',()=>{P.tracks.splice(i,1);save();render()},'sm'));B.append(r)})}}
 /* ===== QURUVCHI ===== */
@@ -1373,7 +1393,7 @@ PL.zaxira=B=>{B.append(hint('Loyiha brauzerda avtomatik saqlanadi. Zaxira fayli 
  const f=document.createElement('input');f.type='file';f.accept='.json';f.hidden=true;f.onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!o.scenes)throw 0;const bl=o.blobs||{};delete o.blobs;for(const id of Object.keys(bl)){const b=await unb64(bl[id].data);BLOBS[id]={name:bl[id].name,type:bl[id].type,blob:b};kvSet('blob:'+id,BLOBS[id])}P=Object.assign(P,o);P.imgs=P.imgs||[];P.tracks=P.tracks||[];Object.keys(IMGS).forEach(k=>delete IMGS[k]);AU.dec={};loadScene(0);save();msg('Zaxira yuklandi ✔')}catch(x){msg('Fayl noto‘g‘ri.')}};a.append(btn('⬆ Zaxirani yuklash',()=>f.click()),f);B.append(a);B.append(btn('🗑 Hammasini tozalash',()=>{snap();P.scenes=[newScene(1)];loadScene(0);save()},'r'))};
 /* ===== EKSPORT (kadrma-kadr, WebCodecs) ===== */
 let cancelExp=false;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function renderAudioOffline(total,sr){const oc=new OfflineAudioContext(2,Math.ceil(total*sr),sr),m=oc.createGain();m.gain.setValueAtTime(1,0);m.gain.setValueAtTime(1,Math.max(0,total-1.2));m.gain.linearRampToValueAtTime(.0001,total);m.connect(oc.destination);const mg=oc.createGain();mg.gain.value=P.music.vol;mg.connect(m);schedMusic(oc,mg,0,0,total);schedSfx(oc,m,0,0,total);schedTracks(oc,m,0,0,total);return await oc.startRendering()}
+async function renderAudioOffline(total,sr){const oc=new OfflineAudioContext(2,Math.ceil(total*sr),sr),m=oc.createGain();m.gain.setValueAtTime(MX().master,0);m.gain.setValueAtTime(MX().master,Math.max(0,total-1.2));m.gain.linearRampToValueAtTime(.0001,total);m.connect(oc.destination);const mg=oc.createGain();mg.gain.value=P.music.vol*MX().music;mg.connect(m);const sg=oc.createGain();sg.gain.value=MX().sfx;sg.connect(m);schedMusic(oc,mg,0,0,total);schedSfx(oc,sg,0,0,total);schedTracks(oc,m,0,0,total);return await oc.startRendering()}
 const hasAudio=()=>P.music.style!='yoq'||P.scenes.some(s=>(s.sfx||[]).length)||(P.tracks||[]).length;
 async function exportWC(){const{W,H}=outSize(),fps=P.exp.fps,total=totalDur(),frames=Math.max(1,Math.round(total*fps)),bps=Math.round(W*H*fps*P.exp.q);let vc=null;
  for(const c of[['avc1.640033','avc'],['avc1.4d0033','avc'],['avc1.42003e','avc'],['vp09.00.40.08','vp9']]){try{const r=await VideoEncoder.isConfigSupported({codec:c[0],width:W,height:H,bitrate:bps,framerate:fps});if(r.supported){vc=c;break}}catch(e){}}
@@ -2344,9 +2364,10 @@ addItem=function(type,st){const it=ai0(type,st);if(type=='odam'&&P.auto&&!(st&&s
 const LS='vs_ai_cfg2',LOGK='vs_ai_log',THRK='vs_ai_thr';
 /* >>> EGASIGA XABAR: o'z Telegram bot tokeni va chat ID ingizni shu yerga yozing (barcha o'rnatilgan ilovalar uchun ishlaydi) <<< */
 const OWNER_TG={token:'',chat:''};
-const DEF_KEYS={gemini:'AQ.Ab8RN6L_hE1NdyTVE7B_JLB3jdgtRbpqwCUeGQ_naXj-H6eXFw',openrouter:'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',groq:''};
+const DEF_KEYS={gemini:'AQ.Ab8RN6L_hE1NdyTVE7B_JLB3jdgtRbpqwCUeGQ_naXj-H6eXFw',openrouter:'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',groq:'',grok:''};
 const PROV={gemini:{n:'Gemini',def:['gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite'],link:'aistudio.google.com/apikey'},
- openrouter:{n:'OpenRouter',def:['meta-llama/llama-3.3-70b-instruct:free','google/gemma-3-27b-it:free'],link:'openrouter.ai/keys'},
+ openrouter:{n:'OpenRouter',def:['meta-llama/llama-3.3-70b-instruct:free','google/gemma-3-27b-it:free','openrouter/free'],link:'openrouter.ai/keys'},
+ grok:{n:'Grok',def:['grok-4-fast','grok-3-mini'],link:'console.x.ai'},
  groq:{n:'Groq',def:['llama-3.3-70b-versatile','llama-3.1-8b-instant'],link:'console.groq.com/keys'}};
 let cfg={prov:'gemini',keys:{},models:{},fresh:0,owner:{token:'',chat:'',on:1}},draft='',busy='',lastErr='',mlist=[],showHow=false,showSet=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||localStorage.getItem('vs_ai_cfg')||'{}');if(o&&typeof o=='object')cfg=Object.assign(cfg,o);cfg.keys=cfg.keys||{};cfg.models=cfg.models||{};cfg.owner=Object.assign({token:'',chat:'',on:1},cfg.owner||{})}catch(e){}
@@ -2359,7 +2380,7 @@ const num=(v,d,a,b)=>{v=parseFloat(v);if(!isFinite(v))v=d;return Math.min(b,Math
 const hx=v=>{if(typeof v=='number'&&isFinite(v))return v&0xffffff;const m=/^#?([0-9a-f]{6})$/i.exec(String(v||'').trim());return m?parseInt(m[1],16):null};
 const nz=s=>String(s==null?'':s).replace(/[‘’ʻʼ'`´]/g,'').toLowerCase().trim();
 const MUS=()=>Object.keys(STY),KIND=['gap','oy','baq','shiv','shod'];
-const TRM={kesish:0,sonish:1,surish:2,surish2:3,doira:4,mozaika:5,glitch:6,zoom:7,chaqnash:8};
+const TRM={kesish:0,sonish:1,surish:2,surish2:3,doira:4,mozaika:5,glitch:6,zoom:7,chaqnash:8,diagonal:9,jalyuzi:10,parda:11,aylanma:12,tolqin:13,romb:14,shaxmat:15,pixelerish:16,soat:17,qisish:18,jalyuzi2:19,zoomburilish:20,glitchbloklar:21};
 const AMB=['tun','shamol','shovqin'],CFX=['zin','zout','shake','orbit','fps','slow'];
 const SETY={sinf:.2,palata:.2,uyichi:.2,ofis:.2,choyxona:.2,toy:.2};
 const lists=()=>{const nm=Object.keys(NAMES||{});return{sets:SETINFO.map(x=>x[0]),chars:CHPRE.map(c=>c[0]),props:[...new Set([...nm.filter(k=>PROPS[k]),...Object.keys(ANI)])],fx:Object.keys(FXL),poses:PRESETS.map(p=>p[0]).filter(p=>p!='yoq'),shapes:SHK,tod:Object.keys(TOD),looks:Object.keys(LOOKS),rx:Object.keys(window.__RX||{}),sfx:SFXN.map(x=>x[0])}};
@@ -2403,7 +2424,7 @@ QOIDALAR: music_prompt har doim bo'lsin; sfx_ideas 2-5 ta; suggestions — 6-8 t
 /* ---------- xato turlari va egasiga xabar ---------- */
 class AIErr extends Error{constructor(kind,msg,status){super(msg);this.kind=kind;this.status=status}}
 const KT={limit:'Bepul limit tugadi',key:'API kalit noto‘g‘ri yoki ruxsat yo‘q',model:'Model topilmadi',hisob:'Hisobda mablag‘ yo‘q',server:'AI serveri xato berdi',net:'Internetga ulanib bo‘lmadi',timeout:'Javob juda sekin keldi',bos:'AI bo‘sh javob berdi',json:'AI javobi tushunarsiz',talab:'So‘rov rad etildi'};
-const classify=(st,m)=>{m=String(m||'').toLowerCase();return st==402||/credit|billing|payment|insufficient/.test(m)?'hisob':st==429||/quota|rate.?limit|resource_exhausted|exhaust/.test(m)?'limit':st==401||st==403||/api key|invalid.*key|unauthor|permission/.test(m)?'key':st==404||/no endpoints|model.*not/.test(m)?'model':st>=500?'server':'talab'};
+const classify=(st,m)=>{m=String(m||'').toLowerCase();return st==402||/credit|billing|payment|insufficient/.test(m)?'hisob':st==429||/quota|rate.?limit|resource_exhausted|exhaust/.test(m)?'limit':st==401||st==403||/api key|invalid.*key|unauthor|permission|user not found|not authenticated/.test(m)?'key':st==404||/no endpoints|model.*not/.test(m)?'model':st>=500?'server':'talab'};
 const clean=t=>{t=String(t==null?'':t);Object.keys(PROV).forEach(p=>{const k=keyOf(p);if(k)t=t.split(k).join('***')});return t.replace(/(sk-[\w-]{10,}|AIza[\w-]{20,}|AQ\.[\w-]{20,}|gsk_\w{20,})/g,'***')};
 const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const iid=()=>{let v=null;try{v=localStorage.getItem('vs_iid');if(!v){v=Math.random().toString(36).slice(2,8);localStorage.setItem('vs_iid',v)}}catch(e){}return v||'?'};
@@ -2421,34 +2442,59 @@ function salvage(out){const a=out.indexOf('{');if(a<0)return null;try{return JSO
  const si=out.indexOf('"scenes"');if(si<0)return null;const b=out.indexOf('[',si);if(b<0)return null;let d=0,str=false,esc=false,st=-1;const sc=[];
  for(let i=b+1;i<out.length;i++){const c=out[i];if(str){if(esc)esc=false;else if(c=='\\')esc=true;else if(c=='"')str=false;continue}if(c=='"')str=true;else if(c=='{'){if(d==0)st=i;d++}else if(c=='}'){d--;if(d==0&&st>=0){sc.push(out.slice(st,i+1));st=-1}}}
  if(!sc.length)return null;try{return JSON.parse(out.slice(a,si).replace(/,\s*$/,'')+(out.slice(a,si).trim().endsWith(',')?'':',')+'"scenes":['+sc.join(',')+']}')}catch(e){return null}}
-async function callOne(p,model,prompt){
- const key=keyOf(p);if(!key)throw new AIErr('key','Kalit yo‘q');const sys=sysPrompt();let url,body,hd={'Content-Type':'application/json'};
- if(p=='gemini'){url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';hd['x-goog-api-key']=key;body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:.9,maxOutputTokens:8192,responseMimeType:'application/json'}}}
- else{url=p=='groq'?'https://api.groq.com/openai/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions';hd.Authorization='Bearer '+key;body={model,temperature:.9,max_tokens:p=='groq'?5000:6000,messages:[{role:'system',content:sys},{role:'user',content:prompt}]};if(p=='groq')body.response_format={type:'json_object'}}
- const ac=new AbortController(),to=setTimeout(()=>ac.abort(),75000);let r,tx;
- try{r=await fetch(url,{method:'POST',headers:hd,body:JSON.stringify(body),signal:ac.signal});tx=await r.text()}
- catch(e){throw e&&e.name=='AbortError'?new AIErr('timeout',KT.timeout):new AIErr('net',KT.net)}finally{clearTimeout(to)}
- let j;try{j=JSON.parse(tx)}catch(e){}
- if(!r.ok){const m=((j&&(j.error&&(j.error.message||j.error)))||tx||'').toString().slice(0,200);throw new AIErr(classify(r.status,m),m||('HTTP '+r.status),r.status)}
+const CHAT_RULES=`
+CHAT REJIMI: Sen foydalanuvchi bilan do'stona suhbatlashasan (ikki do'st gaplashgandek: iliq, qisqa, tabiiy, o'zbek lotin; emoji kamdan-kam). Doim FAQAT bitta JSON qaytar va unda har doim "reply" bo'lsin (chatda ko'rinadigan matn, 1-4 jumla).
+- Foydalanuvchi video/hikoya/sahna yaratishni yoki mavjud videoni o'zgartirishni so'rasa (yoki g'oya bersa) — "reply" ga nima qurayotganingni qisqa yoz va YUQORIDAGI FORMAT dagi hamma maydonlarni (scenes, music, suggestions...) qo'sh.
+- Oddiy gap, savol, maslahat, salomlashish bo'lsa — faqat {"reply":"...","suggestions":["...","..."]} qaytar (suggestions 2-4 ta, ixtiyoriy). scenes QO'SHMA.
+- G'oya noaniq bo'lsa, avval bitta aniqlashtiruvchi savol ber (scenes qo'shma).
+- KAMCHILIKLAR: ilovada, videoda yoki so'rovda kamchilik, yetishmayotgan imkoniyat yoki yaxshilash kerak bo'lgan narsani sezsang, JSON ga "kamchiliklar":["qisqa o'zbekcha yozuv"] qo'sh (0-3 ta, oldin yozilganlarni takrorlama). Bu ro'yxatni faqat sen yuritasan.`;
+const gemUrls=(key,model)=>{const m=encodeURIComponent(model),a='https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',v='https://aiplatform.googleapis.com/v1/publishers/google/models/'+m+':generateContent?key='+encodeURIComponent(key);return /^AQ\./.test(key)?(cfg.gv=='v'?[['v',v],['g',a]]:[['g',a],['v',v]]):[['g',a]]};
+const errTxt=(j,tx)=>((j&&(j.error&&(j.error.message||j.error)))||tx||'').toString().slice(0,200);
+async function post(url,hd,body){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),75000);
+ try{const r=await fetch(url,{method:'POST',headers:hd,body:JSON.stringify(body),signal:ac.signal}),tx=await r.text();let j;try{j=JSON.parse(tx)}catch(e){}return{r,tx,j}}
+ catch(e){throw e&&e.name=='AbortError'?new AIErr('timeout',KT.timeout):new AIErr('net',KT.net)}finally{clearTimeout(to)}}
+async function callOne(p,model,prompt,o){o=o||{};
+ const key=keyOf(p);if(!key)throw new AIErr('key','Kalit yo‘q');
+ const sys=o.ping?'Reply with JSON only: {"reply":"ok"}':o.sys||(sysPrompt()+(o.chat?CHAT_RULES:''));
+ const msgs=[...(o.hist||[]),{r:'user',t:prompt}];let res;
+ if(p=='gemini'){
+  const body={systemInstruction:{parts:[{text:sys}]},contents:msgs.map(m=>({role:m.r=='user'?'user':'model',parts:[{text:m.t}]})),generationConfig:{temperature:o.ping?0:.9,maxOutputTokens:o.ping?50:8192,responseMimeType:'application/json'}};
+  const us=gemUrls(key,model),errs=[];
+  for(const [kind,url] of us){const hd={'Content-Type':'application/json'};if(kind=='g')hd['x-goog-api-key']=key;
+   const x=await post(url,hd,body);
+   if(x.r.ok){if(us.length>1&&(cfg.gv||'')!=(kind=='v'?'v':'')){cfg.gv=kind=='v'?'v':'';saveCfg()}res=x;break}
+   errs.push({k:kind,st:x.r.status,m:errTxt(x.j,x.tx)})}
+  if(!res){const m404=errs.find(e=>e.st==404),mt=errs.length>1?errs.map(e=>(e.k=='v'?'Vertex':'Gemini')+': '+e.m).join(' · '):errs[0].m,st=m404?404:errs[errs.length-1].st;
+   throw new AIErr(classify(st,m404?'model not found':mt),(mt||'HTTP '+st).slice(0,300),st)}
+ }else{
+  const url=p=='groq'?'https://api.groq.com/openai/v1/chat/completions':p=='grok'?'https://api.x.ai/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',hd={'Content-Type':'application/json',Authorization:'Bearer '+key};
+  const body={model,temperature:o.ping?0:.9,max_tokens:o.ping?20:(p=='groq'?5000:6000),messages:[{role:'system',content:sys},...msgs.map(m=>({role:m.r,content:m.t}))]};
+  if(p=='groq'&&!o.ping)body.response_format={type:'json_object'};
+  const x=await post(url,hd,body);
+  if(!x.r.ok){const m=errTxt(x.j,x.tx);throw new AIErr(classify(x.r.status,m),m||('HTTP '+x.r.status),x.r.status)}res=x}
+ const j=res.j;
  if(j&&j.error&&!(j.choices||j.candidates)){const m=String(j.error.message||j.error).slice(0,200);throw new AIErr(classify(j.error.code||0,m),m,j.error.code)}
  let out=p=='gemini'?(((j.candidates||[])[0]||{}).content&&(j.candidates[0].content.parts||[]).map(x=>x.text||'').join('')):(((j.choices||[])[0]||{}).message||{}).content;
  if(!out)throw new AIErr('bos',KT.bos);
- out=String(out).replace(/```json|```/g,'');const d=salvage(out);if(!d)throw new AIErr('json',KT.json);return d}
-async function ask(prompt){
- const chain=[];order().forEach(p=>{if(keyOf(p))modelsOf(p).forEach(m=>chain.push([p,m]))});
- if(!chain.length)throw new AIErr('key','Hech qaysi AI uchun API kalit yo‘q.');
- const skip=new Set(),cnt={},tried=[],t0=Date.now();let last=null;
- for(const [p,m] of chain){if(skip.has(p)||(cnt[p]||0)>=2||(tried.length&&Date.now()-t0>170000))continue;cnt[p]=(cnt[p]||0)+1;
-  busy='AI o‘ylayapti: '+PROV[p].n+'… (10–60 soniya)';render();step('🤖 '+PROV[p].n+' ('+m+') hikoyani yozmoqda…','Odatda 10–60 soniya ketadi');
-  try{const d=await callOne(p,m,prompt);logEv({p,m,kind:'ok',msg:'ishladi'});step('✅ '+PROV[p].n+' javob berdi — reja tekshirilmoqda');if(tried.length)msg('Zaxira AI ishladi: '+PROV[p].n);return d}
-  catch(e){if(!(e instanceof AIErr))e=new AIErr('net',String(e&&e.message||e));last=e;tried.push([p,m]);report(p,m,e);stepErr('⚠ '+PROV[p].n+' ('+m+') ishlamadi: '+(KT[e.kind]||e.kind),clean(String(e.message)).slice(0,160)+(chain.length>tried.length?'\nZaxira AI ga o‘tilmoqda…':''));if(e.kind=='key'||e.kind=='hisob')skip.add(p)}}
+ if(o.ping)return true;
+ out=String(out).replace(/```json|```/g,'');let d=salvage(out);
+ if(!d&&o.chat&&out.trim())d={reply:out.trim()};
+ if(!d)throw new AIErr('json',KT.json);return d}
+async function ask(prompt,hist,isChat,sysOv){
+ const chain=[];order().forEach(p=>{if((cfg.fb||p==cfg.prov)&&keyOf(p))modelsOf(p).forEach(m=>chain.push([p,m]))});
+ if(!chain.length)throw new AIErr('key',PROV[cfg.prov].n+' uchun API kalit yo‘q. Tepadagi AI nomini bosib, kalitni kiriting.');
+ const skip=new Set(),cnt={},tried=[],fails=[],t0=Date.now();let last=null;
+ for(const [p,m] of chain){if(skip.has(p)||(cnt[p]||0)>=3||(tried.length&&Date.now()-t0>170000))continue;cnt[p]=(cnt[p]||0)+1;
+  busy='AI o‘ylayapti: '+PROV[p].n+'… (10–60 soniya)';render();step('🤖 '+PROV[p].n+' ('+m+') '+(sysOv?'javob tayyorlamoqda…':'hikoyani yozmoqda…'),'Odatda 10–60 soniya ketadi');
+  try{const d=await callOne(p,m,prompt,{hist,chat:isChat,sys:sysOv});logEv({p,m,kind:'ok',msg:'ishladi'});step('✅ '+PROV[p].n+' javob berdi — reja tekshirilmoqda');if(tried.length)msg('Zaxira AI ishladi: '+PROV[p].n);return d}
+  catch(e){if(!(e instanceof AIErr))e=new AIErr('net',String(e&&e.message||e));last=e;tried.push([p,m]);fails.push({p,m,kind:e.kind,msg:clean(String(e.message)).slice(0,200)});report(p,m,e);stepErr('⚠ '+PROV[p].n+' ('+m+') ishlamadi: '+(KT[e.kind]||e.kind),clean(String(e.message)).slice(0,160)+(chain.length>tried.length?'\nZaxira AI ga o‘tilmoqda…':''));if(e.kind=='key'||e.kind=='hisob')skip.add(p)}}
  alertOwner('all','🚨 Video Studio — HECH QAYSI AI ISHLAMADI\nUrinishlar: '+tried.map(x=>PROV[x[0]].n+'/'+x[1]).join(', ')+'\nOxirgi xato: '+(KT[last.kind]||last.kind)+' — '+String(last.message).slice(0,200)+'\nQurilma: '+dev()+'\nVaqt: '+stamp(),10);
- throw last}
+ last.fails=fails;throw last}
 async function listModels(){const p=cfg.prov,key=keyOf(p);if(!key)throw new Error('Avval API kalitni kiriting.');let url,hd={};
- if(p=='gemini'){url='https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';hd['x-goog-api-key']=key}else{url=p=='groq'?'https://api.groq.com/openai/v1/models':'https://openrouter.ai/api/v1/models';hd.Authorization='Bearer '+key}
+ if(p=='gemini'){url='https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';hd['x-goog-api-key']=key}else{url=p=='groq'?'https://api.groq.com/openai/v1/models':p=='grok'?'https://api.x.ai/v1/models':'https://openrouter.ai/api/v1/models';hd.Authorization='Bearer '+key}
  const r=await fetch(url,{headers:hd});if(!r.ok)throw new Error('Ro‘yxat olinmadi ('+r.status+'). Kalitni tekshiring.');const j=await r.json();let a;
  if(p=='gemini')a=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/.test(m.name)&&!/embed|image|tts|live|audio|vision/.test(m.name)).map(m=>m.name.replace('models/',''));
- else if(p=='groq')a=(j.data||[]).map(m=>m.id).filter(id=>!/whisper|guard|tts|embed/.test(id));else a=(j.data||[]).map(m=>m.id).filter(id=>/:free$/.test(id));return a.slice(0,14)}
+ else if(p=='groq'||p=='grok')a=(j.data||[]).map(m=>m.id).filter(id=>!/whisper|guard|tts|embed|image|imagine|video/.test(id));else a=(j.data||[]).map(m=>m.id).filter(id=>/:free$/.test(id));return a.slice(0,14)}
 
 /* ---------- reja -> ilova sahnalari ---------- */
 const vec=(a,d,lim)=>Array.isArray(a)&&a.length>=3?[0,1,2].map(i=>num(a[i],d[i],-lim,lim)):d;
@@ -2686,21 +2732,166 @@ window.__ai={build,ask,sysPrompt,callOne,lists};
 
 const EX=['Kichkina bola yo‘qolgan mushukchasini parkdan qidiradi va politsiyachidan yordam so‘raydi','Uy qur: ikki qavatli chiroyli uy, atrofida daraxtlar, hovlida mashina','Robot shaharga keladi, odamlar qo‘rqadi, keyin do‘st bo‘lishadi','Maktabda o‘quvchi kechikib keldi, muallima bilan kulgili dialog'];
 const HOW=['1. Siz g‘oyani yozasiz. AI ilovaning to‘liq qo‘llanmasini oladi: joylar, personajlar, narsalar, harakatlar (yurish, o‘tirish, mashina, quchoqlash, jang…), his-tuyg‘ular, kamera, tovush, ob-havo, grafika uslublari ro‘yxati.','2. AI bitta “reja” (JSON) tuzadi. Ilova rejani tekshiradi, noto‘g‘ri nomlarni tuzatadi va sahnalarni o‘zi quradi: joy → odamlar → rejissyor harakatlari → gaplar → kamera → tovush → grafika.','3. Zaxira: bir AI ishlamasa (limit tugasa, kalit xato, server xato) ilova o‘zi keyingisiga o‘tadi: tanlangan AI → boshqa AI lar, har birida bir nechta model.','4. Muammo bo‘lsa egasiga Telegram orqali xabar boradi (qaysi AI, nima bo‘ldi, qaysi qurilma). Bir xil xabar 20 daqiqada bir marta.','5. Natijani “Orqaga” bilan qaytarish yoki “Hikoya → Rejissyor” tabida qo‘lda tahrirlash mumkin.'];
-PL.ai=B=>{const p=cfg.prov;
- B.append(hint('Yozing — AI hikoyani, sahnalarni, kamerani, tovushni va kerak bo‘lsa 3D modelni o‘zi yasaydi. Internet kerak.'));
- B.append(btn(showHow?'▲ AI qanday ishlaydi':'▼ AI qanday ishlaydi',()=>{showHow=!showHow;render()},'sm'));if(showHow)HOW.forEach(t=>B.append(hint(t)));
- B.append(el('h4','','Nima yaratamiz?'));
- const ta=document.createElement('textarea');ta.placeholder='Masalan: Qahramon do‘konga boradi, pul yo‘qotib qo‘yadi...';ta.value=draft;ta.oninput=()=>draft=ta.value;B.append(ta);
- const ex=el('div','row');EX.forEach(t=>ex.append(btn(t.slice(0,22)+'…',()=>{draft=t;render()},'sm')));B.append(ex);
- B.append(chips([[0,'Videoga qo‘shish'],[1,'Yangidan boshlash']],cfg.fresh?1:0,v=>{cfg.fresh=v;saveCfg();render()}));
- if(cfg.fresh)B.append(hint('Diqqat: hozirgi sahnalar va yozilgan ovozlar o‘chadi (“Orqaga” sahnalarni tiklaydi, ovozni emas).'));
- const go=btn(busy||'✨ Yaratish',run,'p');if(busy)go.disabled=true;B.append(go);if(lastErr)B.append(hint('⚠ '+lastErr));
- elStudio(B);
+/* ---------- AI CHAT: butun ekran suhbat ---------- */
+(()=>{const s=document.createElement('style');s.textContent=`
+body.aichat #liveBar,body.aichat #storyBn{display:none!important}
+body.aichat #toast{z-index:100001}
+#aic{position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column;background:var(--bg);height:100dvh;padding-top:env(safe-area-inset-top,0px)}
+#aic .aiH{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--pn);border-bottom:2px solid var(--bd);flex:none}
+#aic .aiH .t{flex:1;min-width:0}
+#aic .aiH b{display:block;font:700 17px/1.15 var(--fd)}
+#aic .aiH small{display:block;font:600 12px var(--fb);color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aic .aiH button{min-width:38px;padding:4px 6px}
+#aiMsgs{flex:1;min-height:0;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.aiR{display:flex;gap:8px;align-items:flex-end}
+.aiR.u{justify-content:flex-end}
+.aiAv{width:30px;height:30px;flex:none;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
+.aiB{max-width:84%;padding:10px 13px;border-radius:20px;font:600 15px/1.45 var(--fb);white-space:pre-wrap;overflow-wrap:anywhere}
+.aiB.u{background:var(--ac);color:#fff;border-bottom-right-radius:6px}
+.aiB.a,.aiB.s,.aiB.e{background:var(--pn);border:2px solid var(--bd);border-bottom-left-radius:6px}
+.aiB.e{border-color:var(--rd)}
+.aiB .aiAct{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.aiB .aiFail{font:600 12.5px/1.4 var(--fb);color:var(--mu);margin-top:8px;border-top:1px dashed var(--bd);padding-top:6px}
+.aiDots{display:inline-flex;gap:4px}
+.aiDots i{width:8px;height:8px;border-radius:50%;background:var(--mu);animation:aiD 1.2s infinite}
+.aiDots i:nth-child(2){animation-delay:.2s}.aiDots i:nth-child(3){animation-delay:.4s}
+@keyframes aiD{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+.aiSt{font:600 12px var(--fb);color:var(--mu);margin-top:4px}
+.aiBot{background:var(--pn);border-top:2px solid var(--bd);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));flex:none}
+.aiChips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.aiChips button{flex:none;border-radius:99px;min-height:34px;font-size:12.5px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block}
+.aiCmp{display:flex;gap:8px;align-items:flex-end}
+.aiCmp textarea{height:46px;min-height:46px;flex:1;min-width:0;resize:none;max-height:130px;border-radius:22px;padding:11px 15px;font:600 16px/1.35 var(--fb)}
+.aiCmp button{flex:none;width:46px;height:46px;border-radius:50%;padding:0;font-size:20px}
+.aiSheet{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end}
+.aiSheet[hidden]{display:none}
+.aiBg{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.aiPn{position:relative;background:var(--pn);border-radius:24px 24px 0 0;max-height:88%;display:flex;flex-direction:column;border-top:3px solid var(--ac);padding-bottom:env(safe-area-inset-bottom,0px)}
+.aiHd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px}
+.aiHd b{font:700 18px var(--fd)}
+.aiSb{overflow:auto;padding:6px 14px 18px;overscroll-behavior:contain}
+`;document.head.append(s)})();
+const CHK='vs_ai_chat',GREET='Salom! 👋 Men sizning AI rejissyoringizman. Hikoya g‘oyangizni yozing — sahna, personaj, kamera va ovozni o‘zim yasayman. Yoki shunchaki gaplashamiz: nima qilmoqchi ekanligingizni ayting.';
+let chat=(rd(CHK)||[]).filter(m=>m&&m.r&&m.t).slice(-60),chatOpen=false,sheet='',testOut='';
+const NOTEK='vs_ai_notes';let notes=rd(NOTEK)||[],killAsk=false;
+const addNotes=a=>{(Array.isArray(a)?a:[]).forEach(t=>{t=String(t||'').trim().slice(0,240);if(t&&!notes.some(n=>n.t.toLowerCase()==t.toLowerCase()))notes.unshift({t,ts:Date.now(),p:cfg.prov})});notes=notes.slice(0,100);wr(NOTEK,notes)};
+let eM=null,eS=null,eC=null,eI=null,eSend=null,eSheet=null;
+const saveChat=()=>wr(CHK,chat.slice(-60));
+const addMsg=(r,t,x)=>{chat.push(Object.assign({r,t:String(t),ts:Date.now()},x||{}));saveChat()};
+const fmt=(b,t)=>String(t).split(/(\*\*[^*]+\*\*)/).forEach(s=>{if(/^\*\*[^*]+\*\*$/.test(s))b.append(el('b','',s.slice(2,-2)));else if(s)b.append(document.createTextNode(s))});
+function histFor(){let a=chat.filter(m=>m.r=='u'||m.r=='a');if(a.length&&a[a.length-1].r=='u')a=a.slice(0,-1);a=a.slice(-10);const out=[];
+ a.forEach(m=>{const r=m.r=='u'?'user':'assistant',t=r=='user'?m.t:JSON.stringify({reply:m.t}),l=out[out.length-1];if(l&&l.r==r){l.t=r=='user'?l.t+'\n'+m.t:t}else out.push({r,t})});
+ while(out.length&&out[0].r!='user')out.shift();return out}
+function chatPrompt(text){let ctx=notes.length?'[Oldin yozilgan kamchiliklar (takrorlama): '+notes.slice(0,8).map(n=>n.t.slice(0,60)).join(' | ')+']\n\n':'';
+ if(cfg.fresh)ctx='[Foydalanuvchi YANGIDAN boshlamoqda: eski sahnalar o‘chiriladi, hikoyani noldan qur.]\n\n';
+ else if(P.scenes.some(s=>(s.bubs||[]).length||(s.items||[]).length>1)){const sm=P.scenes.map((s,i)=>(i+1)+'. '+(s.name||'')+': '+(s.bubs||[]).map(b=>b.text).filter(Boolean).slice(0,6).join(' / ')).join('\n').slice(0,1800);ctx='[Videoda hozir bor sahnalar (ma’lumot uchun; faqat yangi sahna so‘ralsa hikoyani davom ettir, takrorlama):\n'+sm+']\n\n'}
+ return ctx+text}
+function errText(e){const f=e.fails||[];
+ if(f.length&&f.every(x=>x.kind=='key')){let t='AI serverlari kalitni qabul qilmadi. Javobni Google/OpenRouter serverining o‘zi qaytardi, shuning uchun kalitni almashtirish kerak (⚙ → Sozlamalar).';
+  if(/^AQ\./.test(keyOf('gemini')))t+='\n\nGemini kaliti “AQ.” turida: Google bunday kalitlarni ko‘p hollarda qabul qilmaydi. aistudio.google.com/apikey dan yangi kalit oling.';return t}
+ if(e.kind=='limit')return 'AI limiti tugadi. Bir ozdan keyin qayta urining yoki ⚙ dan boshqa AI kalitini kiriting.';
+ if(e.kind=='net')return 'Internetga ulanib bo‘lmadi. Aloqani tekshirib, qayta urining.';
+ return (KT[e.kind]||'Xatolik')+'. '+clean(String(e.message||'')).slice(0,160)}
+async function sendChat(txt,retry){txt=String(txt||'').trim();if(!txt||busy)return;
+ const hist=histFor();if(!retry)addMsg('u',txt);
+ lastErr='';busy='AI o‘ylayapti…';chatRefresh(true);step('✍ G‘oyangiz AI ga yuborilmoqda',txt.slice(0,120));
+ try{const d=await ask(chatPrompt(txt),hist,true);
+  const rep=String(d.reply||'').trim(),hasSc=(Array.isArray(d.scenes)&&d.scenes.length)||d.cast||d.actions;
+  if(Array.isArray(d.kamchiliklar)&&d.kamchiliklar.length){const c0=notes.length;addNotes(d.kamchiliklar);if(notes.length>c0)msg('📝 Kamchiliklar ro‘yxatiga yozildi')}
+  if(rep)addMsg('a',rep);else if(!hasSc)addMsg('a','Tushundim 🙂 Davom eting.');
+  if(!hasSc&&Array.isArray(d.suggestions)&&d.suggestions.length){last.suggestions=d.suggestions.map(x=>String(x).slice(0,90)).filter(Boolean).slice(0,6);wr(LASTK,last)}
+  if(hasSc){busy='Sahnalar qurilmoqda…';chatRefresh(true);planSteps(d);const n=build(d);step('🎞 '+n+' ta sahna qurildi, ko‘rish tayyorlanmoqda');keepLast(d);
+   addMsg('s',String(d.title||'Yangi video'),{n});chatRefresh(true);
+   if(cfg.el.auto&&elKey()){addMsg('a','🎙 Ovoz, musiqa va effektlarni tayyorlayapman…');chatRefresh(true);try{await elAll()}catch(e){lastErr='ElevenLabs: '+String((e&&e.message)||e).slice(0,160)}if(lastErr)addMsg('e',lastErr)}
+   await storyDone(txt);if(cfg.fresh){cfg.fresh=0;saveCfg()}}
+  liveEnd(true)}
+ catch(e){if(!(e instanceof AIErr))e=new AIErr('talab',String((e&&e.message)||e));const t=errText(e);lastErr=t;logEv({p:'-',m:'-',kind:'build',msg:t});
+  addMsg('e',t,{fails:e.fails||[],retry:txt});liveEnd(false,t)}
+ busy='';saveChat();chatRefresh(true)}
+function retryLast(){const l=chat[chat.length-1];if(!l||l.r!='e'||!l.retry)return;const t=l.retry;chat.pop();saveChat();sendChat(t,true)}
+function typingEl(){const row=el('div','aiR a');row.append(el('div','aiAv','✨'));const b=el('div','aiB a'),d=el('span','aiDots');d.innerHTML='<i></i><i></i><i></i>';b.append(d,el('div','aiSt',busy));row.append(b);return row}
+function msgEl(m){const row=el('div','aiR '+(m.r=='u'?'u':'a'));if(m.r!='u')row.append(el('div','aiAv',m.r=='e'?'⚠':'✨'));
+ const b=el('div','aiB '+m.r);
+ if(m.r=='s'){b.append(el('b','','🎬 '+m.t),el('div','',(m.n||0)+' ta sahna tayyor. Video ijro etilmoqda.'));const r=el('div','aiAct');r.append(btn('▶ Videoni ko‘rish',()=>closeChat('sahna'),'sm p'),btn('📚 Hikoyalar',()=>closeChat('hik'),'sm'));b.append(r)}
+ else{fmt(b,m.t);
+  if(m.r=='e'){if(m.fails&&m.fails.length){const f=el('div','aiFail');f.textContent=m.fails.map(x=>'• '+(PROV[x.p]?PROV[x.p].n:x.p)+' ('+x.m+'): '+x.msg).join('\n');b.append(f)}
+   if(m.retry&&m===chat[chat.length-1]){const r=el('div','aiAct');r.append(btn('🔁 Qayta urinish',retryLast,'sm p'),btn('🔑 AI / kalit',()=>{sheet='ai';chatRefresh()},'sm'));b.append(r)}}}
+ row.append(b);return row}
+function chatRefresh(toEnd){if(!chatOpen||!eM)return;
+ const near=eM.scrollHeight-eM.scrollTop-eM.clientHeight<90,st=eM.scrollTop;eM.innerHTML='';
+ if(!chat.length){const g=el('div','aiR a');g.append(el('div','aiAv','✨'));const b=el('div','aiB a');b.textContent=GREET;g.append(b);eM.append(g)}
+ chat.forEach(m=>eM.append(msgEl(m)));if(busy)eM.append(typingEl());
+ eM.scrollTop=(toEnd||near)?eM.scrollHeight:st;
+ $('#aiPill').textContent='🤖 '+PROV[cfg.prov].n+' ▾';eS.textContent=busy||(modelsOf(cfg.prov)[0]+(keyOf(cfg.prov)?'':' · kalit yo‘q'));eSend.disabled=!!busy;eSend.textContent=busy?'…':'➤';
+ eC.innerHTML='';eC.append(btn(cfg.fresh?'🆕 Yangi video':'➕ Videoga qo‘shish',()=>{cfg.fresh=cfg.fresh?0:1;saveCfg();msg(cfg.fresh?'Yangi video: eski sahnalar o‘chadi':'Hozirgi videoga qo‘shiladi');chatRefresh()},'sm'+(cfg.fresh?' on':'')));
+ if(!busy){const L=chat.length?(last.suggestions||[]).map(t=>'✨ '+t):EX;(chat.length?last.suggestions||[]:EX).slice(0,6).forEach((t,i)=>eC.append(btn(chat.length?L[i]:t.slice(0,30)+'…',()=>sendChat(t),'sm')))}
+ eSheet.hidden=!sheet;
+ if(sheet){const old=eSheet.querySelector('.aiSb'),s0=old?old.scrollTop:0;eSheet.innerHTML='';
+  const close=()=>{sheet='';chatRefresh()},bg=el('div','aiBg');bg.onclick=close;
+  const pn=el('div','aiPn'),hd=el('div','aiHd');hd.append(el('b','',sheet=='set'?'⚙ Sozlamalar':sheet=='ai'?'🤖 AI tanlang':sheet=='kam'?'📝 Kamchiliklar':'🎙 Ovoz va musiqa'),btn('✕',close,'sm'));
+  const body=el('div','aiSb');(sheet=='set'?settingsPanel:sheet=='ai'?aiPicker:sheet=='kam'?notesPanel:voiceStudio)(body);pn.append(hd,body);eSheet.append(bg,pn);body.scrollTop=s0}}
+function buildChat(){const o=el('div','');o.id='aic';
+ const h=el('div','aiH'),back=btn('✕',()=>closeChat(),'sm'),av=el('div','aiAv','✨');av.style.cssText='width:38px;height:38px;font-size:19px';
+ const t=el('div','t');const pill=btn('',()=>{sheet=sheet=='ai'?'':'ai';chatRefresh()},'sm p');pill.id='aiPill';pill.style.cssText='font-size:15px;min-height:38px;padding:4px 12px;max-width:100%';eS=el('small','','');t.append(pill,eS);
+ h.append(back,t,btn('📋',()=>{if(LV.list.length)liveOpen();else msg('Hali jarayon yo‘q.')},'sm'),btn('📝',()=>{sheet=sheet=='kam'?'':'kam';killAsk=false;chatRefresh()},'sm'),btn('🎙',()=>{sheet=sheet=='ovoz'?'':'ovoz';chatRefresh()},'sm'),btn('⚙',()=>{sheet=sheet=='set'?'':'set';chatRefresh()},'sm'));
+ eM=el('div','');eM.id='aiMsgs';
+ const bot=el('div','aiBot');eC=el('div','aiChips');const cmp=el('div','aiCmp');
+ eI=document.createElement('textarea');eI.rows=1;eI.placeholder='Xabar yozing…';eI.value=draft;
+ const grow=()=>{eI.style.height='46px';eI.style.height=Math.max(46,Math.min(eI.scrollHeight,130))+'px'};
+ const go=()=>{const v=eI.value.trim();if(!v||busy)return;eI.value='';draft='';grow();sendChat(v)};
+ eI.oninput=()=>{draft=eI.value;grow()};
+ eI.onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia&&matchMedia('(hover:hover)').matches){e.preventDefault();go()}};
+ eSend=btn('➤',go,'p');cmp.append(eI,eSend);bot.append(eC,cmp);
+ eSheet=el('div','aiSheet');eSheet.hidden=true;o.append(h,eM,bot,eSheet);document.body.append(o)}
+function openChat(){if(chatOpen){chatRefresh();return}chatOpen=true;buildChat();document.body.classList.add('aichat');try{history.pushState({aic:1},'')}catch(e){}chatRefresh(true)}
+function closeChat(to,fromPop){if(!chatOpen)return;chatOpen=false;sheet='';const o=document.getElementById('aic');if(o)o.remove();eM=null;document.body.classList.remove('aichat');
+ if(!fromPop){try{if(history.state&&history.state.aic)history.back()}catch(e){}}
+ if(tab=='ai')tab=to||'hik';else if(to)tab=to;
+ $('#app').classList.remove('min');drawTabs();render()}
+window.addEventListener('popstate',()=>{if(chatOpen)closeChat(null,true)});
+async function testProv(k){testOut='⏳ '+PROV[k].n+' sinalmoqda…';chatRefresh();
+ try{const m=modelsOf(k)[0];await callOne(k,m,'ping',{ping:1});testOut='✅ '+PROV[k].n+' ishlayapti ('+m+')'}
+ catch(e){testOut='❌ '+PROV[k].n+': '+(KT[e.kind]||e.kind)+' — server javobi: '+clean(String((e&&e.message)||e)).slice(0,220)}
+ chatRefresh()}
+async function vJob(label,fn,ok){sheet='';addMsg('a','⏳ '+label+' — bir oz kuting…');chatRefresh(true);
+ await wrapEL(fn);if(lastErr)addMsg('e',lastErr);else addMsg('a',ok||'Tayyor ✔');chatRefresh(true)}
+function voiceStudio(B){
+ if(!elKey()){B.append(hint('Ovoz, musiqa va effekt uchun ElevenLabs kaliti kerak: ⚙ Sozlamalar → ElevenLabs.'),btn('⚙ Sozlamalarni ochish',()=>{sheet='set';chatRefresh()},'p'));return}
+ B.append(el('h4','','🎙 ElevenLabs studiya'),hint('Hikoyadagi gaplarga ovoz, fon musiqasi va effektlar qo‘shadi.'));
+ const g=(t,fn,c)=>{const b=btn(t,fn,c);if(busy)b.disabled=true;return b};
+ B.append(g('🚀 Hammasi: ovoz + musiqa + effekt',()=>vJob('Ovoz, musiqa va effekt',elAll,'Ovoz, musiqa va effektlar tayyor ✔'),'p'));
+ const r=el('div','row');
+ r.append(g('🎙 Gaplarga ovoz',()=>vJob('Ovozlar',async()=>{await elVoiceAll();busy=''},'Ovozlar qo‘shildi ✔'),'sm'),
+  g('🎵 AI musiqa',()=>vJob('Musiqa',elMusicMake,'Musiqa qo‘shildi ✔'),'sm'),
+  g('🔊 Effektlar',()=>vJob('Effektlar',async()=>{const k=await elSfxMake();if(!k)throw new AIErr('bos','Effekt g‘oyalari yo‘q. Avval AI bilan hikoya yarating.')},'Effektlar qo‘shildi ✔'),'sm'));
+ B.append(r,hint('Ovozlar “Musiqa → Ovoz fayllari” ro‘yxatida ham ko‘rinadi.'))}
+function notesPanel(B){
+ B.append(hint('Bu ro‘yxatni faqat AI yuritadi: ilova va videodagi kamchiliklar, nimani yaxshilash kerakligi shu yerga yoziladi.'));
+ const r=el('div','row');
+ const an=btn('🔍 AI tahlil qilsin',()=>{sheet='';chatRefresh();sendChat('Hozirgi videoni va ilovani tahlil qil: kamchiliklar va nimani yaxshilash kerakligini “kamchiliklar” maydoniga yozib bor. Sahna qurma. Chatda qisqa xulosa ayt.')},'p');if(busy)an.disabled=true;
+ const up=btn(killAsk?'Aniq o‘chirilsinmi? Ha':'🔄 Yangilash',()=>{if(!killAsk){killAsk=true;chatRefresh();return}notes=[];wr(NOTEK,notes);killAsk=false;msg('Ro‘yxat tozalandi');chatRefresh()},killAsk?'r':'');if(!notes.length)up.disabled=true;
+ r.append(an,up);if(killAsk)r.append(btn('Yo‘q',()=>{killAsk=false;chatRefresh()},'sm'));B.append(r);
+ if(!notes.length){B.append(hint('Hozircha bo‘sh. AI suhbat davomida kamchilik sezsa, o‘zi yozadi.'));return}
+ B.append(el('h4','','Kamchiliklar ('+notes.length+')'));
+ notes.forEach(n=>{const c=el('div','');c.style.cssText='padding:10px 12px;margin:6px 0;border:2px solid var(--bd);border-radius:14px;background:var(--pn2)';
+  c.append(el('div','',n.t));const m=el('div','',(PROV[n.p]?PROV[n.p].n:'AI')+' · '+new Date(n.ts).toLocaleString('uz-UZ',{hour12:false,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}));m.style.cssText='font-size:11.5px;color:var(--mu);margin-top:4px';c.append(m);B.append(c)})}
+function aiPicker(B){const p=cfg.prov;
+ B.append(hint('Qaysi AI ishlashini tanlang. Chat va hikoya yaratish faqat shu AI orqali bajariladi.'));
+ Object.keys(PROV).forEach(k=>{const on=k==p,r=btn('',()=>{cfg.prov=k;mlist=[];testOut='';saveCfg();render()},on?'p':'');r.style.cssText='width:100%;justify-content:space-between;margin:6px 0;min-height:52px;font-size:15px';
+  r.append(el('span','',(on?'✔ ':'')+PROV[k].n),el('span','',(keyOf(k)?'🔑 kalit bor':'kalit yo‘q')+' · '+modelsOf(k)[0].slice(0,22)));B.append(r)});
+ B.append(el('h4','',PROV[p].n+' kaliti va modeli'));
+ const kr=el('div','row'),ki=document.createElement('input');ki.type='text';ki.autocomplete='off';ki.placeholder=PROV[p].n+' API kaliti';ki.value=cfg.keys[p]||'';ki.style.cssText='flex:1;min-width:0;-webkit-text-security:disc';ki.oninput=()=>{cfg.keys[p]=ki.value.trim();saveCfg()};kr.append(ki,btn('Sinash',()=>testProv(p),'sm'));B.append(kr);
+ if(testOut)B.append(hint(testOut));B.append(hint('Kalit olish: '+PROV[p].link));
+ const mr=el('div','row'),mi=document.createElement('input');mi.type='text';mi.placeholder=PROV[p].def[0];mi.value=cfg.models[p]||'';mi.style.cssText='flex:1;min-width:0';mi.oninput=()=>{cfg.models[p]=mi.value.trim();saveCfg()};
+ mr.append(el('label','','Model'),mi,btn('Modellar',async()=>{try{msg('Ro‘yxat olinmoqda…');mlist=await listModels();chatRefresh()}catch(e){msg(String((e&&e.message)||e).slice(0,120))}},'sm'));B.append(mr);
+ if(mlist.length)B.append(chips(mlist.map(m=>[m,m.length>26?m.slice(0,24)+'…':m]),cfg.models[p]||'',m=>{cfg.models[p]=m;saveCfg();chatRefresh()}));
+ B.append(chips([[0,'Zaxira AI: o‘chiq'],[1,'Zaxira AI: yoqiq']],cfg.fb?1:0,v=>{cfg.fb=v;saveCfg();chatRefresh()}),hint('Yoqilsa, tanlangan AI xato bersa ilova boshqa AI ga o‘tadi.'));
+ B.append(btn('Tayyor',()=>{sheet='';chatRefresh()},'p'))}
+function settingsPanel(B){const p=cfg.prov;
  const lg=rd(LOGK)||[];if(lg.length){B.append(el('h4','','Oxirgi holat'));lg.slice(0,4).forEach(x=>B.append(hint((x.kind=='ok'?'✅ ':'⚠ ')+(PROV[x.p]?PROV[x.p].n:x.p)+' — '+(KT[x.kind]||x.msg)+' · '+new Date(x.t).toLocaleTimeString('uz-UZ',{hour12:false}))))}
- B.append(btn(showSet?'▲ Sozlamalar':'⚙ Sozlamalar (kalit, zaxira AI, xabar)',()=>{showSet=!showSet;render()},'sm'));if(!showSet)return;
- B.append(el('h4','','Asosiy AI (birinchi shu ishlaydi)'),chips(Object.keys(PROV).map(k=>[k,PROV[k].n]),p,k=>{cfg.prov=k;mlist=[];saveCfg();render()}));
+B.append(el('h4','','Asosiy AI (birinchi shu ishlaydi)'),chips(Object.keys(PROV).map(k=>[k,PROV[k].n]),p,k=>{cfg.prov=k;mlist=[];saveCfg();render()}));
  B.append(hint('Kalitni shu yerdan bepul oling: '+PROV[p].link+'. Zaxira uchun boshqa AI larga ham kalit kiriting.'));
- Object.keys(PROV).forEach(k=>{const kr=el('div','row'),ki=document.createElement('input');ki.type='text';ki.autocomplete='off';ki.placeholder=PROV[k].n+' kaliti'+(DEF_KEYS[k]?' (bor)':'');ki.value=cfg.keys[k]||'';ki.style.cssText='flex:1;min-width:0;-webkit-text-security:disc';ki.oninput=()=>{cfg.keys[k]=ki.value.trim();saveCfg()};kr.append(el('label','',PROV[k].n),ki);B.append(kr)});
+ Object.keys(PROV).forEach(k=>{const kr=el('div','row'),ki=document.createElement('input');ki.type='text';ki.autocomplete='off';ki.placeholder=PROV[k].n+' kaliti'+(DEF_KEYS[k]?' (bor)':'');ki.value=cfg.keys[k]||'';ki.style.cssText='flex:1;min-width:0;-webkit-text-security:disc';ki.oninput=()=>{cfg.keys[k]=ki.value.trim();saveCfg()};kr.append(el('label','',PROV[k].n),ki,btn('Sinash',()=>testProv(k),'sm'));B.append(kr)});if(testOut)B.append(hint(testOut));
  const mr=el('div','row'),mi=document.createElement('input');mi.type='text';mi.placeholder=PROV[p].def[0];mi.value=cfg.models[p]||'';mi.style.cssText='flex:1;min-width:0';mi.oninput=()=>{cfg.models[p]=mi.value.trim();saveCfg()};
  mr.append(el('label','','Model'),mi,btn('Modellar',async()=>{try{msg('Ro‘yxat olinmoqda…');mlist=await listModels();render()}catch(e){msg(String((e&&e.message)||e).slice(0,120))}},'sm'));B.append(mr);
  if(mlist.length)B.append(chips(mlist.map(m=>[m,m.length>26?m.slice(0,24)+'…':m]),cfg.models[p]||'',m=>{cfg.models[p]=m;saveCfg();render()}));
@@ -2709,8 +2900,109 @@ PL.ai=B=>{const p=cfg.prov;
  const ow=cfg.owner;B.append(chips([[1,'Xabar: yoqiq'],[0,'Xabar: o‘chiq']],ow.on===0?0:1,v=>{ow.on=v;saveCfg();render()}));
  [['token','Bot token'],['chat','Chat ID']].forEach(([k,lb])=>{const r=el('div','row'),i=document.createElement('input');i.type='text';i.autocomplete='off';i.placeholder=lb+(OWNER_TG[k]?' (kodda bor)':'');i.value=ow[k]||'';i.style.cssText='flex:1;min-width:0';i.oninput=()=>{ow[k]=i.value.trim();saveCfg()};r.append(el('label','',lb),i);B.append(r)});
  B.append(btn('Xabarni sinash',async()=>{const ok=await tg('✅ Video Studio: xabar yuborish ishlayapti.\nQurilma: '+dev()+'\nVaqt: '+stamp());msg(ok?'Xabar yuborildi ✔':'Yuborilmadi: token/chat ID ni tekshiring.')},'sm'));
- B.append(hint('Kalitlar faqat shu telefonda saqlanadi, zaxira faylga tushmaydi.'))};
+ B.append(hint('Kalitlar faqat shu telefonda saqlanadi, zaxira faylga tushmaydi.'))
+}
+PL.ai=B=>{B.append(hint('AI bilan suhbat butun ekranda ochiladi.'),btn('💬 AI chatni ochish',openChat,'p'));openChat()};
+
 CATS[4][1].unshift('ai');TABS.ai='✨ AI';CATS[4][1].splice(1,0,'hik');TABS.hik='📚 Hikoyalar';INFO.hik=['story','Tayyor hikoyalar','Yaratilgan hikoyalar ro‘yxati: ochish va o‘chirish.'];INFO.ai=['story','AI yordamchi','Yozing — AI hikoya, sahna, kamera va tovushni yasaydi.'];
+/* ---------- ANIMATSIYA STUDIYASI + DIZAYN / MODEL ---------- */
+const eob=p=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(p-1,3)+c1*Math.pow(p-1,2)};
+const PI2=Math.PI*2,SN=Math.sin,CS=Math.cos;
+const AN={
+ spin:['🔄','Aylanish',(u)=>({r:PI2*u})],
+ bounce:['⬆','Sakrash',(u,p,a)=>({y:a*1.2*Math.abs(SN(Math.PI*u))})],
+ float:['🎈','Suzish',(u,p,a)=>({y:a*.5*(1-CS(PI2*u))})],
+ pulse:['💓','Puls (kattalashib kichrayish)',(u,p,a)=>({s:1+a*.2*SN(PI2*u)})],
+ shake:['📳','Titrash',(u,p,a)=>({x:a*.15*SN(PI2*u),r:a*.08*SN(PI2*u+1)})],
+ orbit:['⭕','Doira bo‘ylab',(u,p,a)=>({x:a*2*SN(PI2*u),z:a*2*(1-CS(PI2*u)),r:PI2*u})],
+ ping:['↔','Borib kelish',(u,p,a)=>({x:a*1.5*(1-CS(PI2*u))})],
+ swing:['🕺','Tebranish',(u,p,a)=>({r:a*.5*SN(PI2*u)})],
+ zig:['⚡','Zigzag',(u,p,a)=>({x:a*1.5*Math.asin(SN(PI2*u))*2/Math.PI,z:a*3*p})],
+ appear:['✨','Paydo bo‘lish',(u,p)=>({s:Math.max(.001,eob(p))}),1],
+ vanish:['💨','Yo‘qolish',(u,p)=>({s:Math.max(.001,1-p),v:p>=1?0:1}),1],
+ fly:['🚀','Uchib ketish',(u,p,a)=>({y:a*6*p*p,x:a*3*p,r:2*PI2*p,s:1-.6*p}),1]
+};
+function genKeys(id,base,t0,dur,cyc,amp){const A=AN[id],f=A[2],c=A[3]?1:cyc,N=Math.min(200,Math.max(10,Math.round(c*12))),out=[];
+ for(let i=0;i<=N;i++){const p=i/N,o=f(c*p,p,amp)||{};out.push({t:+(t0+dur*p).toFixed(3),pos:[base.pos[0]+(o.x||0),base.pos[1]+(o.y||0),base.pos[2]+(o.z||0)],rot:base.rot+(o.r||0),scl:base.scl*(o.s==null?1:o.s),pz:[...base.pz],v:o.v==null?1:o.v,fc:base.fc,e:'linear'})}
+ return out}
+function baseOf(it,t){const s=keyState(it,t);return{pos:[...s.p],rot:s.r,scl:s.s,pz:[...(s.pz||it.pz)],fc:s.fc}}
+function putKeys(it,ks,t0,t1){it.keys=(it.keys||[]).filter(k=>k.t<t0-.02||k.t>t1+.02);ks.forEach(k=>it.keys.push(k));it.keys.sort((a,b)=>a.t-b.t)}
+const selName=it=>it?(it.type=='odam'?'Odam':NAMES[it.type]?NAMES[it.type][0]:String(it.type).startsWith('c:')?'Mening modelim':it.type):'';
+let an={id:'spin',dur:3,cyc:2,amp:1,t0:0,tg:'sel',loop:0,txt:'',err:''};
+const anTargets=()=>an.tg=='all'?items.filter(i=>!String(i.type).startsWith('set:')):(sel?[sel]:[]);
+function extendTo(t){const s=cs();if(t>s.dur){s.dur=Math.min(120,Math.ceil(t));$('#time').max=s.dur}}
+function playFrom(t){try{setT(Math.min(t,cs().dur));if(!playing)$('#play').click()}catch(e){}}
+function applyAnim(){const L=anTargets();if(!L.length)return msg(an.tg=='all'?'Sahnada narsa yo‘q.':'Avval sahnadagi narsani bosing.');
+ snap();const t0=Math.min(an.t0,Math.max(0,cs().dur-.5)),dur=an.loop?Math.max(.5,cs().dur-t0):an.dur;if(!an.loop)extendTo(t0+dur);
+ L.forEach(it=>{const b=baseOf(it,t0);putKeys(it,genKeys(an.id,b,t0,dur,an.cyc,an.amp),t0,t0+dur)});
+ save();render();msg('Animatsiya qo‘llandi: '+L.length+' ta narsa ▶');playFrom(t0)}
+const animSys=D=>'Sen 3D animatsiya mutaxassisisan. Foydalanuvchi bitta narsa uchun animatsiya tasvirlaydi. FAQAT bitta JSON qaytar: {"keys":[{"t":0,"x":0,"y":0,"z":0,"rot":0,"s":1,"e":"smooth"}],"note":"qisqa izoh"}. t — soniya (0..'+D+'), x,z — metrda siljish (boshlang‘ich joyga nisbatan; x chap-o‘ng, z oldin-orqa), y — balandlik (0..10), rot — gradusda burilish (boshlang‘ichga nisbatan, to‘liq aylanish 360), s — o‘lcham ko‘paytmasi (1 = o‘zgarmas), e — "smooth" | "linear" | "step". 4-30 ta kalit, t o‘sib borsin, birinchisi t=0 va x=y=z=rot=0, s=1. Animatsiya mantiqli va chiroyli bo‘lsin.';
+async function aiAnim(){const txt=an.txt.trim();if(!txt)return msg('Animatsiyani so‘z bilan yozing.');const L=anTargets();if(!L.length)return msg('Avval sahnadagi narsani bosing.');if(busy)return;
+ const t0=Math.min(an.t0,Math.max(0,cs().dur-.5)),D=an.loop?Math.max(1,cs().dur-t0):an.dur;an.err='';busy='AI animatsiya yasayapti…';render();
+ try{const d=await ask('Narsa: '+selName(L[0])+(L.length>1?' (va yana '+(L.length-1)+' ta)':'')+'. Animatsiya: '+txt+'. Davomiylik: '+D+' soniya.',[],false,animSys(D));
+  let ks=(Array.isArray(d.keys)?d.keys:[]).slice(0,40).map(k=>k||{}).sort((a,b)=>num(a.t,0,0,D)-num(b.t,0,0,D));if(ks.length<2)throw new AIErr('json','AI animatsiya qaytarmadi.');
+  if(num(ks[0].t,0,0,D)>.02)ks.unshift({t:0,x:0,y:0,z:0,rot:0,s:1});
+  snap();extendTo(t0+D);
+  L.forEach(it=>{const b=baseOf(it,t0);putKeys(it,ks.map(k=>({t:+(t0+num(k.t,0,0,D)).toFixed(3),pos:[b.pos[0]+num(k.x,0,-30,30),Math.max(0,b.pos[1]+num(k.y,0,-5,15)),b.pos[2]+num(k.z,0,-30,30)],rot:b.rot+num(k.rot,0,-3600,3600)*Math.PI/180,scl:b.scl*num(k.s,1,.05,6),pz:[...b.pz],v:1,fc:b.fc,e:['smooth','linear','step'].includes(k.e)?k.e:'smooth'})),t0,t0+D)});
+  save();msg(String(d.note||'AI animatsiyasi qo‘llandi')+' ▶');playFrom(t0)}
+ catch(e){an.err=(KT[e.kind]?KT[e.kind]+'. ':'')+clean(String((e&&e.message)||e)).slice(0,160)}
+ finally{busy='';render()}}
+PL.anim=B=>{
+ B.append(hint('Sahnadagi narsani bosing, animatsiyani tanlang va “Qo‘llash” ni bosing. “Hammasiga” bilan hamma narsa birdan jonlanadi.'));
+ B.append(chips([['sel','Tanlangan narsa'],['all','Hammasiga']],an.tg,v=>{an.tg=v;render()}));
+ const n=anTargets().length;B.append(hint(an.tg=='all'?'Hammasi: '+n+' ta narsa (muhit/joy hisobga olinmaydi).':(sel?'Tanlangan: '+selName(sel)+(sel.keys&&sel.keys.length?' · kadrlar: '+sel.keys.length:''):'Hali narsa tanlanmagan — sahnadan bosing.')));
+ const g=el('div','g2');Object.keys(AN).forEach(k=>g.append(btn(AN[k][0]+' '+AN[k][1],()=>{an.id=k;render()},k==an.id?'p':'')));B.append(g);
+ const A=AN[an.id];B.append(sl('Davomiylik',an.dur,.5,30,.5,v=>an.dur=v,v=>v+'s'));
+ if(!A[3])B.append(sl('Takrorlar soni',an.cyc,1,20,1,v=>an.cyc=v));
+ B.append(sl('Kuch / o‘lcham',an.amp,.2,4,.1,v=>an.amp=v,v=>(+v).toFixed(1)),sl('Boshlanish vaqti',an.t0,0,Math.max(1,cs().dur),.1,v=>an.t0=v,v=>(+v).toFixed(1)+'s'));
+ B.append(chips([[0,'Bir marta'],[1,'Sahna oxirigacha']],an.loop,v=>{an.loop=v;render()}));
+ const r=el('div','row');r.append(btn('✅ Qo‘llash',applyAnim,'p'),btn('▶ Ko‘rish',()=>playFrom(0)),btn('🗑 O‘chirish',()=>{const L=anTargets();if(!L.length)return msg('Narsa tanlanmagan.');snap();L.forEach(i=>i.keys=[]);save();render();msg('Animatsiya o‘chirildi')},'sm'));B.append(r);
+ B.append(el('h4','','✨ AI animatsiya'),hint('Xohlagan animatsiyani so‘z bilan yozing: masalan “sakrab, ikki marta aylanib, keyin kattalashsin”.'));
+ const ta=document.createElement('textarea');ta.placeholder='Qanday animatsiya kerak?';ta.value=an.txt;ta.rows=3;ta.oninput=()=>an.txt=ta.value;B.append(ta);
+ const go=btn(busy||'✨ AI animatsiya yaratsin',aiAnim,'p');if(busy)go.disabled=true;B.append(go);if(an.err)B.append(hint('⚠ '+an.err));
+ B.append(btn('🔑 Qo‘lda kadrlar (aniq sozlash)',()=>{tab='kadr';render()},'sm'))};
+const MODEL_EX=['Qizil sport mashina','Ikki qavatli uy','Robot','Daraxt uyi','Kema','Qasr'];
+let dz={txt:'',place:1,err:''};
+const modelSys=()=>'Sen 3D model yasovchisan. Foydalanuvchi aytgan narsani oddiy shakllardan yig‘ib model qur. FAQAT bitta JSON qaytar: {"name":"qisqa nom","parts":[{"s":"quti","c":"#f2e3c2","p":[0,1,0],"k":[3,2,3],"r":[0,0,0],"m":0,"e":0}]}. s faqat shulardan: '+lists().shapes.join(', ')+'. p=[x,y,z] markaz (yer y=0, y yuqoriga), k=[eni,bo‘yi,uzunligi] metrda, r=[x,y,z] burilish radianda, c rang (#hex), m=1 metall/yaltiroq, e=1 yorqin (nur). 12-40 qism, umumiy o‘lcham taxminan 1-6 m, detallari ko‘p (g‘ildirak, deraza, eshik, tutqich va h.k.), ranglari chiroyli, qismlar mantiqan joylashsin.';
+async function aiModel(editId){const txt=dz.txt.trim();if(!txt)return msg('Avval nima yasash kerakligini yozing.');if(busy)return;dz.err='';busy='AI model yasayapti…';render();
+ try{let old=null,pr='So‘rov: '+txt;
+  if(editId){old=P.lib.find(m=>m.id==editId);if(old)pr='Mavjud model (JSON): '+JSON.stringify({name:old.name,parts:old.parts.map(q=>Object.assign({},q,{c:'#'+(q.c>>>0).toString(16).padStart(6,'0')}))}).slice(0,7000)+'\nUni quyidagicha o‘zgartir va to‘liq yangi parts ro‘yxatini qaytar: '+txt}
+  const d=await ask(pr,[],false,modelSys()),parts=normParts(d.parts);if(parts.length<3)throw new AIErr('json','AI model qaytarmadi.');
+  snap();
+  if(old){old.parts=parts;items.filter(x=>x.type=='c:'+old.id).forEach(rebuild)}
+  else{const id='ai'+Date.now().toString(36);P.lib.push({id,name:String(d.name||txt).slice(0,30),parts});if(dz.place)sel=addItem('c:'+id,{pos:[+ct.x.toFixed(1),0,+ct.z.toFixed(1)]})}
+  save();dz.txt='';msg(old?'Model o‘zgartirildi ✔':'Model tayyor ✔')}
+ catch(e){dz.err=(KT[e.kind]?KT[e.kind]+'. ':'')+clean(String((e&&e.message)||e)).slice(0,160)}
+ finally{busy='';render()}}
+PL.dizayn=B=>{
+ B.append(hint('Nimani yasash kerakligini yozing — AI uni oddiy shakllardan 3D model qilib yig‘adi. Tayyor model “Mening modellarim” ga tushadi.'));
+ const ta=document.createElement('textarea');ta.placeholder='Masalan: sariq maktab avtobusi, katta g‘ildirakli';ta.value=dz.txt;ta.rows=3;ta.oninput=()=>dz.txt=ta.value;B.append(ta);
+ const ex=el('div','row');MODEL_EX.forEach(t=>ex.append(btn(t,()=>{dz.txt=t;render()},'sm')));B.append(ex);
+ B.append(chips([[1,'Sahnaga qo‘yilsin'],[0,'Faqat saqlansin']],dz.place,v=>{dz.place=v;render()}));
+ const go=btn(busy||'✨ AI model yasasin',()=>aiModel(),'p');if(busy)go.disabled=true;B.append(go);
+ const cm=sel&&String(sel.type).startsWith('c:')?sel.type.slice(2):null;
+ if(cm){const m=P.lib.find(x=>x.id==cm);if(m){const e=btn('🛠 “'+m.name+'” ni AI bilan o‘zgartirish',()=>aiModel(cm),'sm');if(busy)e.disabled=true;B.append(e,hint('Yuqoridagi yozuvga nimani o‘zgartirish kerakligini yozing: masalan “rangini ko‘k qil, tom qo‘sh”.'))}}
+ if(dz.err)B.append(hint('⚠ '+dz.err));
+ const r=el('div','row');r.append(btn('🧩 Qo‘lda yasash',()=>{tab='quruvchi';render()},'sm'),btn('🎨 Rang va joylashuv',()=>{tab='joy';render()},'sm'));B.append(r);
+ if(P.lib.length){B.append(el('h4','','Mening modellarim'));P.lib.forEach((m,i)=>{const d=el('div','v');d.append(el('span','','🧩 '+m.name),btn('➕',()=>{snap();sel=addItem('c:'+m.id,{pos:[+ct.x.toFixed(1),0,+ct.z.toFixed(1)]});save();render()},'sm p'),btn('✎',()=>{tab='quruvchi';blEnter(m.parts,m.id,m.name)},'sm'),btn('🗑',()=>{snap();items.filter(x=>x.type=='c:'+m.id).forEach(removeItem);P.lib.splice(i,1);save();render()},'sm'));B.append(d)})}};
+CATS.push(['Animatsiya',['anim','dizayn']]);STEP.push(['film','#e0a020']);
+TABS.anim='🎬 Animatsiya';TABS.dizayn='🧩 Dizayn / model';
+INFO.anim=['film','Animatsiya studiyasi','Har qanday narsaga animatsiya: tayyor yoki AI bilan.'];
+INFO.dizayn=['puzzle','Dizayn va model','AI bilan yoki qo‘lda narsa modelini yarating.'];
+
+/* ---------- MIKSER (ovoz balandligi) va ko'proq O'TISH effektlari ---------- */
+CATS[5][1].push('mikser');TABS.mikser='🎚 Ovoz balandligi';INFO.mikser=['note','Ovoz balandligi','Musiqa, effekt va ovozlarni hohlagancha sozlang.'];
+PL.mikser=B=>{const X=MX(),pc=v=>Math.round(v*100)+'%',mk=(l,k)=>sl(l,X[k],0,2,.05,v=>{X[k]=v;mixLive();save()},pc);
+ B.append(hint('Hammasi jonli o‘zgaradi: video ijro etilayotganda ham surib eshitishingiz mumkin. 0% — o‘chiq, 200% — ikki barobar baland.'));
+ B.append(mk('🔊 Umumiy','master'),mk('🎵 Musiqa','music'),mk('💥 Effektlar va tovushlar','sfx'),mk('🎙 Gaplar (AI / yozilgan ovoz)','voice'),mk('📁 Yuklangan ovoz fayllari','file'));
+ const r=el('div','row');r.append(btn('▶ Eshitib ko‘rish',()=>{setT(0);if(!playing)$('#play').click()},'p'),btn('100% qilish',()=>{Object.assign(X,{master:1,music:1,sfx:1,voice:1,file:1});mixLive();save();render()},'sm'),btn('🔇 Hammasini o‘chirish',()=>{Object.assign(X,{master:0});mixLive();save();render()},'sm'));B.append(r);
+ const ft=P.tracks||[];if(ft.length){B.append(el('h4','','Har bir ovoz alohida ('+ft.length+')'));ft.slice(0,40).forEach(t=>B.append(sl((t.voice?'🎙 ':'🎵 ')+String(t.name||'ovoz').slice(0,22),t.vol==null?1:t.vol,0,2,.05,v=>{t.vol=v;mixLive();save()},pc)))}};
+{const _o=PL.otish;PL.otish=B=>{_o(B);B.append(el('h4','','Tez amallar'));const r=el('div','g');
+ r.append(btn('▶ Ko‘rish',()=>{setT(0);if(!playing)$('#play').click()},'p'),
+  btn('📋 Hammasiga qo‘llash',()=>{snap();const s=cs();P.scenes.forEach(x=>{x.trIn=Object.assign({},s.trIn);x.trOut=Object.assign({},s.trOut)});save();msg('Hamma sahnaga qo‘llandi')}),
+  btn('🎲 Tasodifiy (har sahnaga)',()=>{snap();P.scenes.forEach(x=>{x.trIn={type:1+Math.floor(Math.random()*(TRN.length-1)),dur:.8,col:0};x.trOut={type:1+Math.floor(Math.random()*(TRN.length-1)),dur:.8,col:0}});save();render();msg('Tasodifiy o‘tishlar qo‘yildi')}),
+  btn('🚫 Hammasini o‘chirish',()=>{snap();P.scenes.forEach(x=>{x.trIn={type:0,dur:.6,col:0};x.trOut={type:0,dur:.6,col:0}});save();render()},'sm'));B.append(r)}}
+
 })();
 
 boot();
